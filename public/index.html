@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Superhero City Control</title>
+<style>
+:root{--bg:#10121c;--panel:#1a1e30;--line:#34406b;--text:#eef1ff;--mute:#9aa3d1;--gold:#ffd23f;--green:#2fbf71}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px 24px;background:linear-gradient(90deg,#3a1030,#1a2a5e);border-bottom:3px solid var(--line)}
+h1{font-size:22px;margin:0 auto 0 0}
+main{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:16px 24px}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+section{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:16px}
+h2{font-size:17px;margin:0 0 10px}
+input,button{font:inherit;color:var(--text);border:2px solid var(--line);border-radius:10px;padding:7px 12px;background:#0d1020}
+button{cursor:pointer;font-weight:700}button.go{background:var(--green);border-color:var(--green);color:#04210f}
+button:hover{filter:brightness(1.25)}
+input:focus,button:focus-visible{outline:3px solid #8aa7ff;outline-offset:2px}
+.pill{padding:3px 12px;border:2px solid var(--line);border-radius:20px;font-weight:700}
+.pill.on{background:var(--green);color:#04210f;border-color:var(--green)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;align-items:center}
+code{background:#0d1020;padding:2px 6px;border-radius:6px;word-break:break-all}
+#log{height:280px;overflow:auto;background:#0b0d18;border:2px solid var(--line);border-radius:10px;padding:8px;font-size:14px}
+a.btn{display:inline-block;text-decoration:none;background:var(--gold);color:#2b2100;font-weight:700;border-radius:10px;padding:7px 14px}
+.mute{color:var(--mute)}
+</style></head><body>
+<header>
+  <h1>Superhero City Control</h1>
+  <span id="status" class="pill">TikTok: offline</span>
+  <input id="user" placeholder="@your_tiktok_username" aria-label="TikTok username">
+  <button id="connect" class="go">Connect to LIVE</button>
+  <button id="disc">Disconnect</button>
+</header>
+<main>
+  <section>
+    <h2>1. Game link</h2>
+    <p class="mute" style="margin-top:0">Add as a Browser Source in OBS. Size: 1080 x 1920.</p>
+    <p><code id="link"></code></p>
+    <a class="btn" href="/game.html" target="_blank">Open the game</a>
+  </section>
+  <section>
+    <h2>2. Viewers</h2>
+    <p style="margin-top:0" class="mute">Heroes are given by points: like 1, comment 3, follow 20, gift coin 10 (edit in heroes.json).</p>
+    <div class="row"><button id="many">Add 8 random viewers</button><button id="reset">Clear all viewers</button></div>
+  </section>
+  <section style="grid-column:1/-1">
+    <h2>3. Test as one viewer</h2>
+    <div class="row">
+      <label>Viewer name <input id="name" value="Aung" style="width:140px"></label>
+      <button id="welcomeBtn" class="go">Test Welcome (New Viewer)</button>
+    </div>
+    <div class="row">
+      <button data-t="like" data-n="1">Like x1</button><button data-t="like" data-n="10">Like x10</button><button data-t="like" data-n="40">Like x40 (Evolve)</button>
+      <button data-t="comment" data-x="Go heroes!">Comment</button><button data-t="comment" data-x="thunder">Comment "thunder" (switch hero)</button>
+      <button data-t="follow">Follow (Voice)</button><button data-t="share">Share (Voice)</button>
+    </div>
+    <div class="row">
+      <button data-t="gift" data-d="1">Gift 1 coin (boost)</button><button data-t="gift" data-d="10">Gift 10 (airstrike)</button>
+      <button data-t="gift" data-d="100">Gift 100 (ALL ULTS)</button><button data-t="gift" data-d="500">Gift 500 (meteor)</button>
+    </div>
+  </section>
+  <section style="grid-column:1/-1">
+    <h2>4. Live activity</h2><div id="log" role="log"></div>
+  </section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const api=(p,b)=>fetch('/api/'+p,{method:'POST',headers:{'Content-Type':'application/json','x-admin':sessionStorage.getItem('pw')||''},body:JSON.stringify(b||{})}).then(async r=>{const j=await r.json();if(r.status===401){const pw=prompt('Admin password:');if(pw){sessionStorage.setItem('pw',pw);return api(p,b)}}if(!r.ok)throw new Error(j.error||r.statusText);return j});
+function addLog(t,color){const e=document.createElement('div');e.textContent=new Date().toLocaleTimeString()+'  '+t;if(color)e.style.color=color;$('log').appendChild(e);$('log').scrollTop=$('log').scrollHeight}
+$('link').textContent=location.origin+'/game.html';
+const sim=b=>api('simulate',b).catch(e=>addLog(e.message,'#ff7b7b'));
+document.querySelectorAll('button[data-t]').forEach(b=>b.onclick=()=>{const n=$('name').value||'Viewer';
+  sim({type:b.dataset.t,nickname:n,userId:n,likes:+b.dataset.n||1,text:b.dataset.x,diamonds:+b.dataset.d||0,count:1,giftName:'Test gift'})});
+$('welcomeBtn').onclick=()=>{const names=['Aung','SuMyat','Kyaw','Htet','Nok','Mali','Zin','Pim','KoKo'];
+  const n=names[Math.floor(Math.random()*names.length)]+Math.floor(Math.random()*99);
+  sim({type:'like',nickname:n,userId:n,likes:1,count:1})};
+$('many').onclick=()=>{const names=['Aung','Su','Mya','Kyaw','Nok','Mali','Zin','Hla','Pim','Joe','Ben','Lin'];
+  for(let i=0;i<8;i++){const n=names[Math.floor(Math.random()*names.length)]+Math.floor(Math.random()*99);sim({type:'like',nickname:n,userId:n,likes:1+Math.floor(Math.random()*60)})}};
+$('reset').onclick=()=>api('reset');
+const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host);
+ws.onmessage=e=>{const m=JSON.parse(e.data);
+  if(m.type==='status'){$('status').textContent='TikTok: '+(m.connected?'live'+(m.username?' @'+m.username:''):'offline');$('status').className='pill'+(m.connected?' on':'')}
+  else if(m.type==='log')addLog(m.text,m.kind==='error'?'#ff7b7b':m.kind==='hero'?'#ffd23f':null)};
+$('connect').onclick=()=>api('connect',{username:$('user').value}).catch(e=>addLog(e.message,'#ff7b7b'));
+$('disc').onclick=()=>api('disconnect');
+</script></body></html>
